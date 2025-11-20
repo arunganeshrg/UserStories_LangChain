@@ -1,0 +1,34 @@
+{
+  "name": "user-stories-search-system",
+  "version": "1.0.0",
+  "description": "Production-ready search system with LangChain integration",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "cd . && python app.py",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build": "cd frontend && npm run build",
+    "start": "concurrently \"npm run start:backend\" \"npm run start:frontend\"",
+    "start:backend": "cd . && python app.py",
+    "start:frontend": "cd frontend && npm run start",
+    "install:all": "pip install -r requirements.txt && cd frontend && npm install",
+    "setup": "npm run install:all && python init_data.py",
+    "lint": "cd frontend && npm run lint",
+    "type-check": "cd frontend && npm run type-check",
+    "clean": "cd frontend && rm -rf .next node_modules && cd .. && rm -rf __pycache__ .pytest_cache"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0"
+  },
+  "keywords": [
+    "user-stories",
+    "search",
+    "ai",
+    "langchain",
+    "vector-search",
+    "nextjs",
+    "fastapi"
+  ],
+  "author": "User Stories Team",
+  "license": "MIT"
+}

@@ -1,0 +1,347 @@
+{
+  "info": {
+    "name": "User Stories Search API",
+    "description": "Postman collection for the User Stories Search System API endpoints",
+    "version": "1.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000",
+      "type": "string",
+      "description": "Base URL for the API"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["health"]
+        },
+        "description": "Check the health status of all system components"
+      },
+      "response": []
+    },
+    {
+      "name": "Vector Search",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"user authentication and login functionality\",\n  \"search_type\": \"vector\",\n  \"limit\": 10,\n  \"threshold\": 0.7\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/search",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "search"]
+        },
+        "description": "Perform vector similarity search using semantic embeddings. Good for finding conceptually similar user stories."
+      },
+      "response": [
+        {
+          "name": "Successful Vector Search",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"user authentication and login functionality\",\n  \"search_type\": \"vector\",\n  \"limit\": 10,\n  \"threshold\": 0.7\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/search",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "search"]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"query\": \"user authentication and login functionality\",\n  \"search_type\": \"vector\",\n  \"results\": [\n    {\n      \"story\": {\n        \"story_id\": \"US001\",\n        \"text\": \"As a user, I want to log in with my credentials so that I can access my account\",\n        \"summary\": \"User login functionality\",\n        \"project_name\": \"AuthSystem\",\n        \"priority\": \"High\",\n        \"risk\": \"Medium\"\n      },\n      \"score\": 0.89,\n      \"search_type\": \"vector\",\n      \"rank\": 1\n    }\n  ],\n  \"total_results\": 1,\n  \"execution_time\": 0.234,\n  \"analysis\": null\n}"
+        }
+      ]
+    },
+    {
+      "name": "BM25 Search",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"payment processing checkout\",\n  \"search_type\": \"bm25\",\n  \"limit\": 15,\n  \"threshold\": null\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/search",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "search"]
+        },
+        "description": "Perform BM25 keyword-based search. Good for finding user stories with specific terms or exact matches."
+      },
+      "response": [
+        {
+          "name": "Successful BM25 Search",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"payment processing checkout\",\n  \"search_type\": \"bm25\",\n  \"limit\": 15,\n  \"threshold\": null\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/search",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "search"]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"query\": \"payment processing checkout\",\n  \"search_type\": \"bm25\",\n  \"results\": [\n    {\n      \"story\": {\n        \"story_id\": \"US045\",\n        \"text\": \"As a customer, I want to complete payment processing during checkout so that I can purchase items\",\n        \"summary\": \"Payment processing at checkout\",\n        \"project_name\": \"ECommerce\",\n        \"priority\": \"High\",\n        \"risk\": \"High\"\n      },\n      \"score\": 12.45,\n      \"search_type\": \"bm25\",\n      \"rank\": 1\n    }\n  ],\n  \"total_results\": 1,\n  \"execution_time\": 0.156,\n  \"analysis\": null\n}"
+        }
+      ]
+    },
+    {
+      "name": "Hybrid Search",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"user profile management settings\",\n  \"search_type\": \"hybrid\",\n  \"limit\": 20,\n  \"threshold\": 0.6\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/search",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "search"]
+        },
+        "description": "Perform hybrid search combining both vector similarity and BM25 keyword matching. Provides balanced results with both semantic and keyword relevance."
+      },
+      "response": [
+        {
+          "name": "Successful Hybrid Search",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"user profile management settings\",\n  \"search_type\": \"hybrid\",\n  \"limit\": 20,\n  \"threshold\": 0.6\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/search",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "search"]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"query\": \"user profile management settings\",\n  \"search_type\": \"hybrid\",\n  \"results\": [\n    {\n      \"story\": {\n        \"story_id\": \"US023\",\n        \"text\": \"As a user, I want to manage my profile settings so that I can customize my experience\",\n        \"summary\": \"Profile settings management\",\n        \"project_name\": \"UserPortal\",\n        \"priority\": \"Medium\",\n        \"risk\": \"Low\"\n      },\n      \"score\": 0.82,\n      \"search_type\": \"hybrid\",\n      \"rank\": 1\n    }\n  ],\n  \"total_results\": 1,\n  \"execution_time\": 0.298,\n  \"analysis\": null\n}"
+        }
+      ]
+    },
+    {
+      "name": "Compare Search Methods",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/search/compare?query=user authentication login&limit=5",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "search", "compare"],
+          "query": [
+            {
+              "key": "query",
+              "value": "user authentication login"
+            },
+            {
+              "key": "limit",
+              "value": "5"
+            }
+          ]
+        },
+        "description": "Compare search results across all three methods (vector, BM25, and hybrid) for the same query to see how different approaches rank the results."
+      },
+      "response": [
+        {
+          "name": "Successful Search Comparison",
+          "originalRequest": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/search/compare?query=user authentication login&limit=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "search", "compare"],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "user authentication login"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"query\": \"user authentication login\",\n  \"vector_search\": {\n    \"results\": [...],\n    \"execution_time\": 0.234\n  },\n  \"bm25_search\": {\n    \"results\": [...],\n    \"execution_time\": 0.145\n  },\n  \"hybrid_search\": {\n    \"results\": [...],\n    \"execution_time\": 0.287\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "Get System Statistics",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/stats",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "stats"]
+        },
+        "description": "Get system statistics including database information and service health status."
+      },
+      "response": []
+    },
+    {
+      "name": "Add Single User Story",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"story_id\": \"US999\",\n  \"text\": \"As a user, I want to receive push notifications so that I stay updated with important information\",\n  \"summary\": \"Push notifications feature\",\n  \"project_name\": \"MobileApp\",\n  \"priority\": \"Medium\",\n  \"risk\": \"Low\",\n  \"domain\": \"Communication\",\n  \"metadata\": {\n    \"epic\": \"User Engagement\",\n    \"team\": \"Mobile Team\"\n  }\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/stories",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "stories"]
+        },
+        "description": "Add a new user story to the vector store database."
+      },
+      "response": []
+    },
+    {
+      "name": "Get Story by ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/stories/US001",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "stories", "US001"]
+        },
+        "description": "Retrieve a specific user story by its ID."
+      },
+      "response": []
+    },
+    {
+      "name": "Get Similar Stories",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/stories/similar/US001?limit=10",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "stories", "similar", "US001"],
+          "query": [
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ]
+        },
+        "description": "Find user stories similar to a specific story by ID."
+      },
+      "response": []
+    },
+    {
+      "name": "Delete Story by ID",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/stories/US999",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "stories", "US999"]
+        },
+        "description": "Delete a user story from the database by its ID."
+      },
+      "response": []
+    }
+  ]
+}

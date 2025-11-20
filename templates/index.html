@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Stories Search System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        [x-cloak] { display: none !important; }
+        .search-result {
+            transition: transform 0.2s ease-in-out;
+        }
+        .search-result:hover {
+            transform: translateY(-2px);
+        }
+        .loading-spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen" x-data="searchApp()">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-search text-blue-600 text-2xl mr-3"></i>
+                    <h1 class="text-xl font-semibold text-gray-900">User Stories Search System</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button 
+                        @click="showStats = !showStats"
+                        class="text-gray-500 hover:text-gray-700 transition-colors"
+                    >
+                        <i class="fas fa-chart-bar"></i>
+                    </button>
+                    <div 
+                        :class="systemHealth ? 'text-green-500' : 'text-red-500'"
+                        class="flex items-center"
+                    >
+                        <i class="fas fa-circle text-xs mr-1"></i>
+                        <span class="text-sm">System</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Statistics Panel -->
+        <div x-show="showStats" x-cloak class="mb-8 bg-white rounded-lg shadow p-6 fade-in">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">System Statistics</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="text-center">
+                    <div class="text-2xl font-bold text-blue-600" x-text="stats.database?.total_stories || 0"></div>
+                    <div class="text-sm text-gray-500">Total Stories</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-2xl font-bold text-green-600" x-text="stats.database?.indexes || 0"></div>
+                    <div class="text-sm text-gray-500">Database Indexes</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-2xl font-bold text-purple-600" x-text="stats.database?.search_indexes || 0"></div>
+                    <div class="text-sm text-gray-500">Search Indexes</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search Interface -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <div class="space-y-6">
+                
+                <!-- Search Input -->
+                <div>
+                    <label for="search-query" class="block text-sm font-medium text-gray-700 mb-2">
+                        Search Query
+                    </label>
+                    <div class="relative">
+                        <input 
+                            type="text" 
+                            id="search-query"
+                            x-model="query"
+                            @keyup.enter="performSearch"
+                            placeholder="Enter your search query (e.g., 'daycare nurse patient care activities')"
+                            class="w-full px-4 py-3 pl-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        >
+                        <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                    </div>
+                </div>
+
+                <!-- Search Controls -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    
+                    <!-- Search Type -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Search Type</label>
+                        <select 
+                            x-model="searchType"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        >
+                            <option value="hybrid">Hybrid (Recommended)</option>
+                            <option value="vector">Vector Similarity</option>
+                            <option value="bm25">Keyword (BM25)</option>
+                        </select>
+                    </div>
+
+                    <!-- Number of Results -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Results Limit</label>
+                        <select 
+                            x-model="limit"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        >
+                            <option value="4">4 Results</option>
+                            <option value="8">8 Results</option>
+                            <option value="12">12 Results</option>
+                            <option value="20">20 Results</option>
+                        </select>
+                    </div>
+
+                    <!-- Include Analysis -->
+                    <div class="flex items-center pt-6">
+                        <input 
+                            type="checkbox" 
+                            id="include-analysis"
+                            x-model="includeAnalysis"
+                            class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                        >
+                        <label for="include-analysis" class="ml-2 block text-sm text-gray-700">
+                            Include LLM Analysis
+                        </label>
+                    </div>
+
+                    <!-- Search Button -->
+                    <div class="flex items-end">
+                        <button 
+                            @click="performSearch"
+                            :disabled="loading || !query.trim()"
+                            class="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center"
+                        >
+                            <div x-show="loading" class="loading-spinner mr-2"></div>
+                            <span x-text="loading ? 'Searching...' : 'Search Stories'"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="flex flex-wrap gap-2">
+                    <button 
+                        @click="compareSearchMethods"
+                        :disabled="!query.trim()"
+                        class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-50"
+                    >
+                        <i class="fas fa-balance-scale mr-2"></i>Compare Methods
+                    </button>
+                    <button 
+                        @click="clearResults"
+                        class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+                    >
+                        <i class="fas fa-trash-alt mr-2"></i>Clear Results
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search Results -->
+        <div x-show="searchResults" x-cloak class="space-y-6">
+            
+            <!-- Search Summary -->
+            <div class="bg-white rounded-lg shadow p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-900">Search Results</h3>
+                        <p class="text-sm text-gray-500">
+                            Found <span x-text="searchResults?.total_results || 0"></span> results 
+                            for "<span x-text="searchResults?.query || ''"></span>" 
+                            using <span x-text="searchResults?.search_type || ''"></span> search
+                            in <span x-text="(searchResults?.execution_time || 0).toFixed(3)"></span> seconds
+                        </p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-sm text-gray-500">Sort by:</span>
+                        <select 
+                            x-model="sortBy"
+                            @change="sortResults"
+                            class="px-2 py-1 border border-gray-300 rounded text-sm"
+                        >
+                            <option value="score">Relevance Score</option>
+                            <option value="priority">Priority</option>
+                            <option value="risk">Risk Level</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results List -->
+            <div class="space-y-4">
+                <template x-for="(result, index) in displayResults" :key="index">
+                    <div class="bg-white rounded-lg shadow search-result p-6 fade-in">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="flex-1">
+                                <div class="flex items-center mb-2">
+                                    <span class="text-sm font-medium text-blue-600 mr-3" x-text="'#' + (result.rank || index + 1)"></span>
+                                    <h4 class="text-lg font-semibold text-gray-900" x-text="result.story.story_id"></h4>
+                                    <div class="ml-auto flex items-center space-x-2">
+                                        <span 
+                                            class="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800"
+                                            x-text="result.search_type"
+                                        ></span>
+                                        <span 
+                                            class="px-2 py-1 text-xs rounded-full"
+                                            :class="getPriorityClass(result.story.priority)"
+                                            x-text="result.story.priority || 'Medium'"
+                                        ></span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Story Text -->
+                                <div class="mb-4">
+                                    <p class="text-gray-700 leading-relaxed" x-text="result.story.text"></p>
+                                    <div x-show="result.story.summary" class="mt-2">
+                                        <p class="text-sm text-gray-600 italic" x-text="result.story.summary"></p>
+                                    </div>
+                                </div>
+
+                                <!-- Metadata -->
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                                    <div x-show="result.story.project_name">
+                                        <span class="font-medium text-gray-500">Project:</span>
+                                        <span class="text-gray-700" x-text="result.story.project_name"></span>
+                                    </div>
+                                    <div>
+                                        <span class="font-medium text-gray-500">Priority:</span>
+                                        <span class="text-gray-700" x-text="result.story.priority || 'Medium'"></span>
+                                    </div>
+                                    <div>
+                                        <span class="font-medium text-gray-500">Risk:</span>
+                                        <span class="text-gray-700" x-text="result.story.risk || 'Medium'"></span>
+                                    </div>
+                                    <div>
+                                        <span class="font-medium text-gray-500">Score:</span>
+                                        <span class="text-gray-700 font-mono" x-text="result.score.toFixed(3)"></span>
+                                    </div>
+                                </div>
+
+                                <!-- Actions -->
+                                <div class="mt-4 flex space-x-2">
+                                    <button 
+                                        @click="findSimilarStories(result.story.story_id)"
+                                        class="px-3 py-1 text-xs bg-gray-100 text-gray-700 rounded hover:bg-gray-200 transition-colors"
+                                    >
+                                        <i class="fas fa-search mr-1"></i>Find Similar
+                                    </button>
+                                    <button 
+                                        @click="analyzeStory(result.story)"
+                                        class="px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-colors"
+                                    >
+                                        <i class="fas fa-brain mr-1"></i>Analyze
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- LLM Analysis -->
+            <div x-show="searchResults?.analysis" x-cloak class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg shadow p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                    <i class="fas fa-brain text-blue-600 mr-2"></i>
+                    LLM Analysis
+                </h3>
+                <div class="prose max-w-none">
+                    <div x-html="formatAnalysis(searchResults?.analysis || '')"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comparison Results -->
+        <div x-show="comparisonResults" x-cloak class="space-y-6">
+            <div class="bg-white rounded-lg shadow p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Search Method Comparison</h3>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <template x-for="(method, key) in comparisonResults" :key="key">
+                        <div class="border border-gray-200 rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <h4 class="font-semibold capitalize" x-text="key"></h4>
+                                <span class="text-sm text-gray-500" x-text="method.total_results + ' results'"></span>
+                            </div>
+                            <div class="space-y-2">
+                                <template x-for="result in method.results.slice(0, 3)" :key="result.story.story_id">
+                                    <div class="text-sm">
+                                        <div class="font-medium" x-text="result.story.story_id"></div>
+                                        <div class="text-gray-600 truncate" x-text="result.story.text.substring(0, 80) + '...'"></div>
+                                        <div class="text-xs text-gray-500">Score: <span x-text="result.score.toFixed(3)"></span></div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div x-show="!searchResults && !comparisonResults && !loading" x-cloak class="text-center py-12">
+            <i class="fas fa-search text-gray-300 text-6xl mb-4"></i>
+            <h3 class="text-xl font-semibold text-gray-500 mb-2">Start Your Search</h3>
+            <p class="text-gray-400 max-w-md mx-auto">
+                Enter a search query above to find relevant user stories using our advanced AI-powered search system.
+            </p>
+        </div>
+
+        <!-- Error Message -->
+        <div x-show="errorMessage" x-cloak class="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+            <div class="flex items-center">
+                <i class="fas fa-exclamation-circle text-red-500 mr-2"></i>
+                <span class="text-red-700" x-text="errorMessage"></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function searchApp() {
+            return {
+                // State
+                query: '',
+                searchType: 'hybrid',
+                limit: 4,
+                includeAnalysis: true,
+                loading: false,
+                searchResults: null,
+                comparisonResults: null,
+                errorMessage: '',
+                systemHealth: true,
+                showStats: false,
+                stats: {},
+                sortBy: 'score',
+
+                // Computed
+                get displayResults() {
+                    if (!this.searchResults?.results) return [];
+                    
+                    let results = [...this.searchResults.results];
+                    
+                    if (this.sortBy === 'priority') {
+                        const priorityOrder = { 'High': 3, 'Medium': 2, 'Low': 1 };
+                        results.sort((a, b) => {
+                            const priorityA = priorityOrder[a.story.priority] || 2;
+                            const priorityB = priorityOrder[b.story.priority] || 2;
+                            return priorityB - priorityA;
+                        });
+                    } else if (this.sortBy === 'risk') {
+                        const riskOrder = { 'High': 3, 'Medium': 2, 'Low': 1 };
+                        results.sort((a, b) => {
+                            const riskA = riskOrder[a.story.risk] || 2;
+                            const riskB = riskOrder[b.story.risk] || 2;
+                            return riskB - riskA;
+                        });
+                    } else {
+                        results.sort((a, b) => b.score - a.score);
+                    }
+                    
+                    return results;
+                },
+
+                // Initialize
+                init() {
+                    this.checkSystemHealth();
+                    this.loadStats();
+                    
+                    // Check health periodically
+                    setInterval(() => {
+                        this.checkSystemHealth();
+                    }, 30000);
+                },
+
+                // API Methods
+                async performSearch() {
+                    if (!this.query.trim()) {
+                        this.showError('Please enter a search query');
+                        return;
+                    }
+
+                    this.loading = true;
+                    this.errorMessage = '';
+                    this.comparisonResults = null;
+
+                    try {
+                        const response = await fetch('/api/search', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                query: this.query,
+                                search_type: this.searchType,
+                                limit: parseInt(this.limit)
+                            })
+                        });
+
+                        if (!response.ok) {
+                            throw new Error(`Search failed: ${response.statusText}`);
+                        }
+
+                        this.searchResults = await response.json();
+                    } catch (error) {
+                        this.showError(error.message);
+                        console.error('Search error:', error);
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                async compareSearchMethods() {
+                    if (!this.query.trim()) {
+                        this.showError('Please enter a search query');
+                        return;
+                    }
+
+                    this.loading = true;
+                    this.errorMessage = '';
+                    this.searchResults = null;
+
+                    try {
+                        const response = await fetch(`/api/search/compare?query=${encodeURIComponent(this.query)}&limit=${this.limit}`, {
+                            method: 'POST'
+                        });
+
+                        if (!response.ok) {
+                            throw new Error(`Comparison failed: ${response.statusText}`);
+                        }
+
+                        this.comparisonResults = await response.json();
+                    } catch (error) {
+                        this.showError(error.message);
+                        console.error('Comparison error:', error);
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                async checkSystemHealth() {
+                    try {
+                        const response = await fetch('/health');
+                        const health = await response.json();
+                        this.systemHealth = health.services?.overall || false;
+                    } catch (error) {
+                        this.systemHealth = false;
+                        console.error('Health check failed:', error);
+                    }
+                },
+
+                async loadStats() {
+                    try {
+                        const response = await fetch('/api/stats');
+                        this.stats = await response.json();
+                    } catch (error) {
+                        console.error('Failed to load stats:', error);
+                    }
+                },
+
+                async findSimilarStories(storyId) {
+                    try {
+                        const response = await fetch(`/api/stories/similar/${storyId}?limit=5`);
+                        const data = await response.json();
+                        
+                        // Update search results to show similar stories
+                        this.searchResults = {
+                            query: `Similar to ${storyId}`,
+                            search_type: 'similarity',
+                            results: data.similar_stories,
+                            total_results: data.similar_stories.length,
+                            execution_time: 0
+                        };
+                    } catch (error) {
+                        this.showError('Failed to find similar stories');
+                        console.error('Similar stories error:', error);
+                    }
+                },
+
+                async analyzeStory(story) {
+                    try {
+                        const response = await fetch('/api/analyze/linkage', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                new_story: story.text,
+                                search_results: this.searchResults?.results || [],
+                                analysis_type: 'linkage'
+                            })
+                        });
+
+                        const data = await response.json();
+                        
+                        // Show analysis in a modal or update the current view
+                        if (this.searchResults) {
+                            this.searchResults.analysis = data.analysis;
+                        }
+                    } catch (error) {
+                        this.showError('Failed to analyze story');
+                        console.error('Analysis error:', error);
+                    }
+                },
+
+                // Utility Methods
+                sortResults() {
+                    // Trigger reactivity by updating displayResults
+                    this.$nextTick();
+                },
+
+                clearResults() {
+                    this.searchResults = null;
+                    this.comparisonResults = null;
+                    this.errorMessage = '';
+                },
+
+                showError(message) {
+                    this.errorMessage = message;
+                    setTimeout(() => {
+                        this.errorMessage = '';
+                    }, 5000);
+                },
+
+                getPriorityClass(priority) {
+                    const classes = {
+                        'High': 'bg-red-100 text-red-800',
+                        'Medium': 'bg-yellow-100 text-yellow-800',
+                        'Low': 'bg-green-100 text-green-800'
+                    };
+                    return classes[priority] || classes['Medium'];
+                },
+
+                formatAnalysis(analysis) {
+                    if (!analysis) return '';
+                    
+                    // Convert plain text to HTML with basic formatting
+                    return analysis
+                        .replace(/\n\n/g, '</p><p>')
+                        .replace(/\n/g, '<br>')
+                        .replace(/^/, '<p>')
+                        .replace(/$/, '</p>')
+                        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                        .replace(/\*(.*?)\*/g, '<em>$1</em>');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
